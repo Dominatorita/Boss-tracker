@@ -2,86 +2,566 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <title>Throne and Liberty - Boss Tracker & Markers</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Throne and Liberty — Boss Area Tracker</title>
   <style>
-    * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #090a0f; color: #e1e3e6; margin: 0; padding: 15px; }
-    .container { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; }
-    
-    header { display: flex; justify-content: space-between; align-items: center; background: #16181f; padding: 12px 20px; border-radius: 8px; border: 1px solid #272a36; flex-wrap: wrap; gap: 10px; }
-    h1 { margin: 0; color: #f39c12; font-size: 1.4em; }
-    
-    .header-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .zone-selector { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    select { background: #0d0e12; color: #fff; border: 1px solid #343847; padding: 8px 12px; border-radius: 6px; font-size: 1em; cursor: pointer; font-weight: bold; }
-    label { font-size: 0.9em; color: #b0b3b8; }
+:root {
+  color-scheme: dark;
+  --bg-app: #080a0f;
+  --bg-surface: #11151d;
+  --bg-elevated: #171d27;
+  --bg-input: #0c1119;
+  --border-subtle: rgba(190, 202, 220, .11);
+  --border-strong: rgba(190, 202, 220, .19);
+  --text-primary: #edf0f6;
+  --text-secondary: #a7afbd;
+  --text-muted: #727d8d;
+  --accent: #c9a56a;
+  --accent-hover: #e2c28b;
+  --accent-soft: rgba(201, 165, 106, .13);
+  --success: #69b895;
+  --success-soft: rgba(105, 184, 149, .15);
+  --danger: #cf747c;
+  --danger-soft: rgba(207, 116, 124, .14);
+  --warning: #d3a16d;
+  --warning-soft: rgba(211, 161, 109, .14);
+  --radius-xl: 16px;
+  --radius-lg: 12px;
+  --radius-md: 9px;
+  --radius-sm: 7px;
+  --shadow-panel: 0 12px 32px rgba(0,0,0,.24);
+  --app-width: 1680px;
+  --topbar-pad: 13px;
+  --zones-pad: 9px;
+  --status-pad: 8px;
+  --map-height: 720px;
+  --dock-pad: 13px;
+  --panel-gap: 12px;
+}
 
-    .lang-btn { background: #0d0e12; color: #f39c12; border: 1px solid #343847; padding: 7px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 0.85em; letter-spacing: 1px; }
-    .lang-btn:hover { background: #f39c12; color: #000; border-color: #f39c12; }
+* { box-sizing: border-box; }
+html { min-width: 320px; background: var(--bg-app); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 18px;
+  color: var(--text-primary);
+  background:
+    radial-gradient(ellipse at 50% -24%, rgba(201,165,106,.105), transparent 46%),
+    radial-gradient(ellipse at 100% 20%, rgba(52,76,108,.07), transparent 38%),
+    var(--bg-app);
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  letter-spacing: .005em;
+}
+button, input, select { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
-    /* Contatore spostato fuori e posizionato in alto sopra la mappa */
-    .photo-counter { background: #16181f; color: #9da0a8; padding: 6px 15px; border-radius: 6px; font-size: 0.85em; border: 1px solid #272a36; text-align: center; font-weight: 600; }
+.app-shell {
+  width: 100%;
+  max-width: var(--app-width);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+}
 
-    .viewer-card { position: relative; background: #12141a; border: 3px solid #272a36; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: all 0.3s ease; }
-    
-    .img-display-area { position: relative; width: 100%; height: 68vh; min-height: 450px; background: #050507; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: crosshair; }
-    
-    .img-wrapper { position: relative; display: inline-block; max-width: 100%; max-height: 100%; }
-    .img-display-area img { display: block; max-width: 100%; max-height: 68vh; width: auto; height: auto; object-fit: contain; image-rendering: -webkit-optimize-contrast; user-select: none; }
-    
-    .map-marker { position: absolute; width: 30px; height: 30px; background: #f39c12; color: #000; border: 2px solid #fff; border-radius: 50%; font-weight: 900; font-size: 0.9em; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); cursor: pointer; box-shadow: 0 0 10px rgba(0,0,0,0.8); z-index: 4; transition: transform 0.1s; }
-    .map-marker:hover { transform: translate(-50%, -50%) scale(1.2); background: #e74c3c; color: #fff; }
+/* Shared panel language */
+.topbar, .zones-ribbon, .status-strip, .stage-card, .size-panel {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-panel);
+}
+.topbar {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding: var(--topbar-pad) 18px;
+  border-radius: var(--radius-xl);
+}
+.topbar-left, .topbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.brand-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.06rem;
+  font-weight: 750;
+  letter-spacing: .015em;
+  white-space: nowrap;
+}
+.brand-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 0 13px rgba(201,165,106,.38);
+}
+.region-switch {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+}
+.region-tab {
+  min-height: 31px;
+  padding: 6px 13px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: .73rem;
+  font-weight: 750;
+  letter-spacing: .075em;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.region-tab:hover { color: var(--text-primary); background: rgba(255,255,255,.045); }
+.region-tab.active {
+  color: #17130d;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.topbar-right { justify-content: flex-end; gap: 8px; }
 
-    .found-banner { display: none; position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: #2ecc71; color: #041f0c; font-weight: 900; padding: 10px 25px; border-radius: 40px; font-size: 1.3em; letter-spacing: 1px; z-index: 10; box-shadow: 0 0 25px #2ecc71; text-transform: uppercase; border: 2px solid #ffffff; text-align: center; pointer-events: none; }
-    .found-banner .timer-badge { display: block; font-size: 0.85em; font-family: monospace; font-weight: bold; background: rgba(0,0,0,0.3); color: #ffffff; padding: 3px 12px; border-radius: 12px; margin-top: 4px; letter-spacing: 1px; }
-    
-    .respawn-banner { display: none; position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: #e67e22; color: #ffffff; font-weight: 900; padding: 12px 30px; border-radius: 40px; font-size: 1.3em; letter-spacing: 1px; z-index: 10; box-shadow: 0 0 30px #e67e22; text-transform: uppercase; border: 2px solid #ffffff; text-align: center; animation: pulse-glow 1.5s infinite alternate; pointer-events: none; }
+.control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+.control-group label, .design-controls label {
+  color: var(--text-muted);
+  font-size: .68rem;
+  font-weight: 750;
+  letter-spacing: .065em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+select, input[type="number"], input[type="text"] {
+  min-height: 29px;
+  padding: 5px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: .82rem;
+  outline: none;
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+select { cursor: pointer; font-weight: 650; }
+select:focus, input[type="number"]:focus, input[type="text"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.timer-input, .zone-timer-input {
+  width: 56px;
+  padding: 5px 6px !important;
+  color: var(--accent-hover) !important;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-weight: 750;
+}
+.zone-timer-input { color: var(--text-primary) !important; }
+.lang-toggle, .customizer-toggle {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: .74rem;
+  font-weight: 750;
+  letter-spacing: .045em;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+.lang-toggle:hover, .customizer-toggle:hover { border-color: var(--accent); background: var(--accent-soft); }
+.customizer-toggle[aria-expanded="true"] { color: var(--accent-hover); border-color: var(--accent); background: var(--accent-soft); }
+.design-controls { display: inline-flex; align-items: center; gap: 7px; }
+.design-controls select { min-width: 128px; min-height: 36px; }
+.control-group:has(#regionSelect) { display: none; }
 
-    @keyframes pulse-glow {
-      0% { transform: translateX(-50%) scale(1); box-shadow: 0 0 20px #e67e22; }
-      100% { transform: translateX(-50%) scale(1.03); box-shadow: 0 0 40px #e74c3c; background: #e74c3c; }
-    }
+/* Adjustable panel sizing */
+.size-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 10px;
+  padding: 13px;
+  border-radius: var(--radius-xl);
+  animation: panel-in .18s ease-out;
+}
+.size-panel[hidden] { display: none; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+.size-panel-head {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 0 2px 3px;
+}
+.size-panel-title { color: var(--text-primary); font-size: .82rem; font-weight: 750; letter-spacing: .035em; }
+.size-panel-note { color: var(--text-muted); font-size: .72rem; }
+.size-setting {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+.size-setting-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.size-setting label { color: var(--text-secondary); font-size: .73rem; font-weight: 650; }
+.size-value {
+  min-width: 48px;
+  color: var(--accent-hover);
+  font: 750 .72rem ui-monospace, SFMono-Regular, Consolas, monospace;
+  text-align: right;
+}
+.size-setting input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); cursor: ew-resize; }
+.size-panel-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; grid-column: 1 / -1; }
 
-    .viewer-card.boss-found { border-color: #2ecc71 !important; box-shadow: 0 0 40px rgba(46, 204, 113, 0.45); }
-    .viewer-card.boss-found .found-banner { display: block; }
-    
-    .viewer-card.boss-respawned { border-color: #e67e22 !important; box-shadow: 0 0 40px rgba(230, 126, 34, 0.6); }
-    .viewer-card.boss-respawned .respawn-banner { display: block; }
+/* Zone navigation */
+.zones-ribbon {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: var(--zones-pad) 11px;
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.zones-ribbon::-webkit-scrollbar { height: 5px; }
+.zones-ribbon::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+.zone-pill {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: .76rem;
+  font-weight: 620;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.zone-pill:hover { color: var(--text-primary); border-color: var(--border-strong); background: rgba(255,255,255,.055); }
+.zone-pill.active { color: var(--accent-hover); border-color: var(--accent); background: var(--accent-soft); }
+.zone-pill.status-found { border-color: rgba(105,184,149,.4); color: #91d0b1; }
+.zone-pill.status-respawned { border-color: rgba(211,161,109,.5); color: #e3b985; background: var(--warning-soft); }
 
-    .nav-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0, 0, 0, 0.8); color: #f39c12; border: 1px solid #444; font-size: 2.2em; width: 55px; height: 55px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5; transition: 0.2s; user-select: none; }
-    .nav-btn:hover { background: #f39c12; color: #000; border-color: #f39c12; }
-    .nav-btn.prev { left: 20px; }
-    .nav-btn.next { right: 20px; }
+/* Compact context strip */
+.status-strip {
+  min-height: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: var(--status-pad) 13px;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: .76rem;
+  box-shadow: none;
+}
+.status-strip strong { color: var(--text-primary); font-weight: 700; }
+.hint-tag { color: var(--text-muted); font-size: .92em; }
 
-    .control-panel { padding: 15px 20px; background: #16181f; display: flex; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: space-between; border-top: 1px solid #272a36; z-index: 2; }
-    .add-inputs { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; flex: 1; min-width: 300px; }
-    .input-url { flex: 1; min-width: 200px; background: #0d0e12; border: 1px solid #272a36; color: #fff; padding: 9px 12px; border-radius: 6px; font-size: 0.9em; }
-    
-    .btn { background: #2c3e50; color: #fff; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; white-space: nowrap; }
-    .btn:hover { background: #34495e; }
-    .btn-reset { background: #d35400; color: #fff; }
-    .btn-reset:hover { background: #e67e22; }
-    .btn-clear-markers { background: #c0392b; color: #fff; }
-    .btn-clear-markers:hover { background: #e74c3c; }
-    
-    .btn-toggle-boss { background: #2ecc71; color: #041f0c; font-size: 0.95em; padding: 9px 18px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; transition: 0.2s; white-space: nowrap; }
-    .btn-toggle-boss.found { background: #e74c3c; color: #fff; }
-    .btn-toggle-boss.respawned { background: #e67e22; color: #fff; }
+/* Main map panel */
+.stage-card {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--bg-surface);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.stage-card.boss-found { border-color: rgba(105,184,149,.58); box-shadow: 0 0 0 1px rgba(105,184,149,.1), var(--shadow-panel); }
+.stage-card.boss-respawned { border-color: rgba(211,161,109,.65); box-shadow: 0 0 0 1px rgba(211,161,109,.12), var(--shadow-panel); }
+.map-canvas-area {
+  position: relative;
+  width: 100%;
+  height: min(var(--map-height), 80vh);
+  min-height: 390px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: crosshair;
+  background: radial-gradient(ellipse at center, #17202d 0%, #0b1018 66%, #090d13 100%);
+}
+.map-wrapper { position: relative; display: inline-block; max-width: 100%; max-height: 100%; }
+.map-canvas-area img {
+  display: block;
+  max-width: 100%;
+  max-height: min(var(--map-height), 80vh);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+}
+.links-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
+.gps-pin {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #11151d;
+  border-radius: 50%;
+  outline: 1px solid rgba(235,220,192,.72);
+  background: var(--accent);
+  color: #17130d;
+  font-size: .76rem;
+  font-weight: 850;
+  cursor: pointer;
+  box-shadow: 0 2px 9px rgba(0,0,0,.58), 0 0 0 3px rgba(201,165,106,.12);
+  transition: transform .14s ease, background .14s ease, box-shadow .14s ease;
+}
+.gps-pin:hover { z-index: 6; transform: translate(-50%, -50%) scale(1.12); background: var(--accent-hover); box-shadow: 0 3px 12px rgba(0,0,0,.7), 0 0 0 5px var(--accent-soft); }
 
-    .btn-delete { background: #5c2424; color: #ffaaaa; }
-    .btn-delete:hover { background: #822828; }
-    .placeholder-text { color: #8a8f9d; font-size: 1em; text-align: center; line-height: 1.5; padding: 20px; }
-    .error-msg { color: #e74c3c; font-weight: bold; }
-  </style>
+/* Boss state banners */
+.alert-banner {
+  display: none;
+  position: absolute;
+  z-index: 10;
+  top: 14px;
+  left: 50%;
+  max-width: calc(100% - 28px);
+  transform: translateX(-50%);
+  padding: 9px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  text-align: center;
+  font-size: .84rem;
+  font-weight: 750;
+  letter-spacing: .015em;
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+}
+.found-banner { color: #b6e0cb; background: rgba(24,62,47,.92); border-color: rgba(105,184,149,.38); box-shadow: 0 8px 24px rgba(0,0,0,.24); }
+.found-banner .timer-readout {
+  display: inline-block;
+  margin-left: 9px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(0,0,0,.28);
+  color: #e7f5ed;
+  font: 750 .82rem ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.respawn-banner { color: #f0d0a6; background: rgba(69,47,27,.94); border-color: rgba(211,161,109,.45); box-shadow: 0 8px 24px rgba(0,0,0,.24); animation: pulse-alert 1.7s ease-in-out infinite alternate; }
+@keyframes pulse-alert { from { opacity: .94; } to { opacity: 1; } }
+.stage-card.boss-found .found-banner { display: block; }
+.stage-card.boss-respawned .respawn-banner { display: block; }
+
+/* Map navigation */
+.arrow-btn {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  transform: translateY(-50%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: rgba(13,18,26,.88);
+  color: var(--text-primary);
+  font-size: 1.2rem;
+  cursor: pointer;
+  user-select: none;
+  backdrop-filter: blur(10px);
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.arrow-btn:hover { transform: translateY(-50%) scale(1.04); background: var(--accent); border-color: var(--accent); color: #17130d; }
+.arrow-btn.prev { left: 14px; }
+.arrow-btn.next { right: 14px; }
+
+/* Bottom action panel */
+.action-dock {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: var(--dock-pad) 15px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+.media-tools, .state-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.media-tools { flex: 1 1 300px; }
+.state-tools { flex: 0 1 auto; justify-content: flex-end; }
+.url-field { flex: 1 1 190px; width: min(100%, 340px); min-width: 170px; }
+
+.btn, .btn-boss-cta {
+  min-height: 35px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: #202733;
+  color: var(--text-primary);
+  font-size: .76rem;
+  font-weight: 680;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.btn:hover { background: #293342; border-color: rgba(201,165,106,.42); }
+.btn:active, .btn-boss-cta:active { transform: translateY(1px); }
+.btn-link-toggle.active { color: var(--accent-hover); background: var(--accent-soft); border-color: rgba(201,165,106,.5); }
+.btn-ghost-danger { color: #e3a0a5; background: var(--danger-soft); border-color: rgba(207,116,124,.28); }
+.btn-ghost-danger:hover { color: #ffe2e4; background: rgba(207,116,124,.22); border-color: rgba(207,116,124,.5); }
+.btn-ghost-warn { color: #e5bf91; background: var(--warning-soft); border-color: rgba(211,161,109,.3); }
+.btn-ghost-warn:hover { color: #ffdfb8; background: rgba(211,161,109,.22); border-color: rgba(211,161,109,.5); }
+.btn-boss-cta {
+  padding: 8px 14px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #17130d;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(201,165,106,.14);
+}
+.btn-boss-cta:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-boss-cta.found { background: var(--danger); border-color: var(--danger); color: #190d10; box-shadow: none; }
+.btn-boss-cta.respawned { background: var(--warning); border-color: var(--warning); color: #1b1209; box-shadow: none; }
+
+.placeholder-box { max-width: 560px; padding: 26px; color: var(--text-secondary); font-size: .92rem; line-height: 1.65; text-align: center; }
+.error-box { color: #e3a0a5; font-weight: 650; }
+
+/* Midnight blue variant: same surfaces and hierarchy, alternate accent */
+body[data-theme="blue"] {
+  --bg-app: #070b12;
+  --bg-surface: #101724;
+  --bg-elevated: #172235;
+  --bg-input: #0a111c;
+  --border-subtle: rgba(135,163,202,.13);
+  --border-strong: rgba(135,163,202,.22);
+  --text-primary: #edf2fa;
+  --text-secondary: #aab8ca;
+  --text-muted: #718198;
+  --accent: #7898c7;
+  --accent-hover: #a9c1e4;
+  --accent-soft: rgba(120,152,199,.15);
+}
+body[data-theme="blue"] {
+  background:
+    radial-gradient(ellipse at 50% -24%, rgba(74,108,158,.16), transparent 46%),
+    radial-gradient(ellipse at 100% 20%, rgba(38,70,111,.09), transparent 38%),
+    var(--bg-app);
+}
+body[data-theme="blue"] .map-canvas-area { background: radial-gradient(ellipse at center, #17253a 0%, #0b1320 66%, #080e17 100%); }
+body[data-theme="blue"] .gps-pin { color: #09111d; outline-color: rgba(197,218,247,.7); box-shadow: 0 2px 9px rgba(0,0,0,.58), 0 0 0 3px rgba(120,152,199,.14); }
+body[data-theme="blue"] .btn-boss-cta { color: #0b1421; }
+
+@media (max-width: 1120px) {
+  body { padding: 12px; }
+  .topbar { align-items: flex-start; }
+  .topbar-right { justify-content: flex-start; width: 100%; }
+  .state-tools { justify-content: flex-start; }
+}
+@media (max-width: 760px) {
+  body { padding: 9px; }
+  .app-shell { gap: 9px; }
+  .topbar { padding: 11px; gap: 10px; }
+  .topbar-left { width: 100%; justify-content: space-between; }
+  .topbar-right { gap: 7px; }
+  .control-group { flex: 1 1 170px; justify-content: space-between; }
+  .design-controls { flex: 1 1 auto; }
+  .design-controls select { min-width: 110px; flex: 1; }
+  .customizer-toggle { flex: 0 0 auto; }
+  .map-canvas-area { height: min(var(--map-height), 58vh); min-height: 310px; }
+  .map-canvas-area img { max-height: min(var(--map-height), 58vh); }
+  .arrow-btn { width: 36px; height: 36px; }
+  .alert-banner { top: 10px; width: calc(100% - 20px); padding: 8px 12px; font-size: .76rem; }
+  .action-dock { align-items: stretch; }
+  .media-tools, .state-tools { flex: 1 1 100%; }
+  .url-field { width: 100%; max-width: none; }
+}
+@media (max-width: 480px) {
+  .brand-title { font-size: .98rem; }
+  .region-tab { padding-inline: 10px; }
+  .topbar-right { display: grid; grid-template-columns: 1fr 1fr; }
+  .design-controls { grid-column: 1 / -1; }
+  .control-group { min-width: 0; }
+  .control-group label { font-size: .61rem; }
+  .lang-toggle { min-width: 44px; }
+  .status-strip { align-items: flex-start; }
+  .state-tools { display: grid; grid-template-columns: 1fr 1fr; }
+  .btn-boss-cta { grid-column: 1 / -1; }
+  .size-panel { grid-template-columns: 1fr 1fr; padding: 10px; }
+  .size-setting { padding: 9px; }
+}
+</style>
 </head>
 <body>
 
-  <div class="container">
-    <header>
-      <h1>Boss Area Viewer & GPS Markers</h1>
-      
-      <div class="header-controls">
-        <div class="zone-selector">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="brand-title">
+          <span class="brand-dot"></span>
+          <span>Boss Area Tracker</span>
+        </h1>
+
+        <div class="region-switch" role="group" aria-label="Region Selector">
+          <button type="button" class="region-tab active" id="tabTALANDRE" onclick="changeRegion('TALANDRE')">TALANDRE</button>
+          <button type="button" class="region-tab" id="tabNIX" onclick="changeRegion('NIX')">NIX</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+
+        <div class="design-controls" aria-label="Personalizzazione interfaccia">
+          <label for="themePicker" id="themeLabel">Tema</label>
+          <select id="themePicker" onchange="setVisualTheme(this.value)" aria-label="Seleziona tema">
+            <option value="gold">Nero / Oro</option>
+            <option value="blue">Nero / Blu notte</option>
+          </select>
+          <button type="button" class="customizer-toggle" id="sizePanelToggle" onclick="toggleSizePanel()" aria-expanded="false" aria-controls="sizePanel">Dimensioni</button>
+        </div>
+
+        <div class="control-group">
           <label for="regionSelect" id="uiRegionLabel">Regione:</label>
           <select id="regionSelect" onchange="changeRegion(this.value)">
             <option value="TALANDRE">Talandre</option>
@@ -91,101 +571,167 @@
           <label for="zoneSelect" id="uiZoneLabel">Zona:</label>
           <select id="zoneSelect" onchange="changeZone(this.value)"></select>
         </div>
-        <button class="lang-btn" id="langBtn" onclick="toggleLanguage()">EN</button>
+
+        <div class="control-group">
+          <label for="globalTimerInput" id="uiGlobalTimerLabel">Timer Globale (min):</label>
+          <input type="number" id="globalTimerInput" class="timer-input" min="1" max="999" value="60" onchange="updateGlobalTimerMinutes(this.value)">
+        </div>
+
+        <div class="control-group">
+          <label for="zoneTimerInput" id="uiZoneTimerLabel">Timer Zona (min):</label>
+          <input type="number" id="zoneTimerInput" class="zone-timer-input" min="1" max="999" placeholder="Auto" onchange="updateZoneTimerMinutes(this.value)">
+        </div>
+
+        <button type="button" class="lang-toggle" id="langBtn" onclick="toggleLanguage()">EN</button>
       </div>
     </header>
 
-    <!-- Contatore delle zone/foto spostato qui fuori, sopra la mappa -->
-    <div class="photo-counter" id="photoCounterBar">Caricamento...</div>
+    <section class="size-panel" id="sizePanel" aria-label="Dimensioni dei pannelli" hidden>
+      <div class="size-panel-head">
+        <div>
+          <div class="size-panel-title" id="uiDimensionsTitle">Dimensioni interfaccia</div>
+          <div class="size-panel-note" id="uiDimensionsNote">Regola le singole aree. Le impostazioni vengono salvate automaticamente.</div>
+        </div>
+      </div>
+      <div class="size-setting">
+        <div class="size-setting-head"><label for="uiWidthRange" id="uiWidthLabel">Larghezza interfaccia</label><output class="size-value" id="uiWidthValue">1680 px</output></div>
+        <input type="range" id="uiWidthRange" min="1100" max="1920" step="20" value="1680">
+      </div>
+      <div class="size-setting">
+        <div class="size-setting-head"><label for="topbarRange" id="topbarLabel">Barra superiore</label><output class="size-value" id="topbarValue">13 px</output></div>
+        <input type="range" id="topbarRange" min="8" max="24" step="1" value="13">
+      </div>
+      <div class="size-setting">
+        <div class="size-setting-head"><label for="zonesRange" id="zonesLabel">Navigazione zone</label><output class="size-value" id="zonesValue">9 px</output></div>
+        <input type="range" id="zonesRange" min="5" max="20" step="1" value="9">
+      </div>
+      <div class="size-setting">
+        <div class="size-setting-head"><label for="statusRange" id="statusLabel">Pannello stato</label><output class="size-value" id="statusValue">8 px</output></div>
+        <input type="range" id="statusRange" min="4" max="16" step="1" value="8">
+      </div>
+      <div class="size-setting">
+        <div class="size-setting-head"><label for="mapRange" id="mapLabel">Area mappa</label><output class="size-value" id="mapValue">720 px</output></div>
+        <input type="range" id="mapRange" min="380" max="1000" step="10" value="720">
+      </div>
+      <div class="size-setting">
+        <div class="size-setting-head"><label for="dockRange" id="dockLabel">Barra strumenti</label><output class="size-value" id="dockValue">13 px</output></div>
+        <input type="range" id="dockRange" min="7" max="24" step="1" value="13">
+      </div>
+      <div class="size-setting">
+        <div class="size-setting-head"><label for="gapRange" id="gapLabel">Spazio tra pannelli</label><output class="size-value" id="gapValue">12 px</output></div>
+        <input type="range" id="gapRange" min="5" max="22" step="1" value="12">
+      </div>
+      <div class="size-panel-actions">
+        <button type="button" class="btn btn-ghost-warn" id="uiResetDimensions" onclick="resetUiDimensions()">Ripristina dimensioni</button>
+      </div>
+    </section>
 
-    <div class="viewer-card" id="viewerCard">
-      <div class="found-banner">
+    <nav class="zones-ribbon" id="zonesRibbon" aria-label="Quick Zone Navigation"></nav>
+
+    <div class="status-strip">
+      <div id="statusBarText">Caricamento...</div>
+      <div class="hint-tag" id="uiMarkerHint">Clicca sulla mappa per piazzare un pin • Clicca su un pin per eliminarlo</div>
+    </div>
+
+    <main class="stage-card" id="stageCard">
+      <div class="alert-banner found-banner">
         <span id="uiFoundText">Boss Trovato In Questa Zona ✓</span>
-        <span class="timer-badge" id="timerDisplay">Respawn: 60:00</span>
+        <span class="timer-readout" id="timerDisplay">60:00</span>
       </div>
 
-      <div class="respawn-banner" id="uiRespawnBanner">
+      <div class="alert-banner respawn-banner" id="uiRespawnBanner">
         🔔 Boss Ricomparso in questa zona!
       </div>
-      
-      <div class="img-display-area" id="imgDisplayArea">
-        <!-- Contenuto Immagine -->
-      </div>
 
-      <button class="nav-btn prev" onclick="prevZone()" title="Zona Precedente (◄)">&#10094;</button>
-      <button class="nav-btn next" onclick="nextZone()" title="Zona Successiva (►)">&#10095;</button>
+      <div class="map-canvas-area" id="mapCanvasArea"></div>
 
-      <div class="control-panel">
-        <div class="add-inputs">
-          <input type="text" id="urlInput" class="input-url" placeholder="Incolla link immagine...">
-          <button class="btn" id="uiAddUrlBtn" onclick="addUrlImage()">Aggiungi URL</button>
-          <span style="color:#666;" id="uiOrText">o</span>
+      <button type="button" class="arrow-btn prev" onclick="prevZone()" title="◄">&#10094;</button>
+      <button type="button" class="arrow-btn next" onclick="nextZone()" title="►">&#10095;</button>
+
+      <div class="action-dock">
+        <div class="media-tools">
+          <input type="text" id="urlInput" class="url-field" placeholder="Incolla link immagine...">
+          <button type="button" class="btn" id="uiAddUrlBtn" onclick="addUrlImage()">Aggiungi URL</button>
           <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="uploadLocalImage(event)">
-          <button class="btn" id="uiUploadFileBtn" onclick="document.getElementById('fileInput').click()">Carica File</button>
+          <button type="button" class="btn" id="uiUploadFileBtn" onclick="document.getElementById('fileInput').click()">Carica File</button>
         </div>
 
-        <div style="display:flex; gap:10px; flex-wrap: wrap;">
-          <button class="btn btn-clear-markers" id="uiClearMarkersBtn" onclick="clearCurrentMarkers()">Pulisci Marker</button>
-          <button class="btn btn-delete" id="uiDeleteBtn" onclick="deleteCurrentImage()">Elimina Foto</button>
-          <button class="btn btn-reset" id="uiResetBtn" onclick="resetDefaultImages()">Ripristina</button>
-          <button class="btn-toggle-boss" id="btnToggleBoss" onclick="toggleBossState()">Segna come Trovato</button>
+        <div class="state-tools">
+          <button type="button" class="btn btn-link-toggle" id="btnToggleLinks" onclick="toggleAutoLinks()">Linee Pin: OFF</button>
+          <button type="button" class="btn btn-ghost-danger" id="uiClearMarkersBtn" onclick="clearCurrentMarkers()">Pulisci Marker</button>
+          <button type="button" class="btn btn-ghost-danger" id="uiDeleteBtn" onclick="deleteCurrentImage()">Elimina Foto</button>
+          <button type="button" class="btn btn-ghost-warn" id="uiResetBtn" onclick="resetDefaultImages()">Ripristina</button>
+          <button type="button" class="btn-boss-cta" id="btnToggleBoss" onclick="toggleBossState()">Segna come Trovato</button>
         </div>
       </div>
-    </div>
+    </main>
   </div>
 
   <script>
     const STORAGE_PREFIX = 'bt_markers_';
+    const DEFAULT_TIMER_MINUTES = 60;
+    const MAX_NEIGHBORS_PER_PIN = 2;
+    const MAX_LINK_DISTANCE_PERCENT = 28; // evita collegamenti lunghissimi attraverso tutta la mappa
 
     const i18n = {
       it: {
         regionLabel: "Regione:",
         zoneLabel: "Zona:",
+        globalTimerLabel: "Timer Globale (min):",
+        zoneTimerLabel: "Timer Zona (min):",
         foundBanner: "Boss Trovato In Questa Zona ✓",
         respawnBannerText: "🔔 Boss Ricomparso in questa zona!",
-        respawnText: "Respawn in",
+        respawnPrefix: "Respawn",
         markFound: "Segna Boss come Trovato",
         markMissing: "Segna come Mancante",
-        clearRespawn: "Riconferma / Azzera Notifica",
+        clearRespawn: "Azzera Notifica",
         placeholderUrl: "Incolla link immagine...",
         addUrlBtn: "Aggiungi URL",
-        orText: "o",
         uploadFileBtn: "Carica File",
         resetBtn: "Ripristina",
         deleteBtn: "Elimina Foto",
         clearMarkersBtn: "Pulisci Marker",
-        noPhotos: "Nessuna foto presente per questa zona.<br>Aggiungi un URL o carica un file dal dispositivo.",
+        linksOn: "Linee Pin: ON",
+        linksOff: "Linee Pin: OFF",
+        markerHint: "Clicca sulla mappa per piazzare un pin • Clicca su un pin per eliminarlo",
+        noPhotos: "Nessuna foto presente per questa zona.<br>Aggiungi un URL o carica un file.",
         errorPhoto: "⚠️ Immagine non trovata nella cartella \"img/\".",
         zoneWord: "Zona",
         ofWord: "di",
+        photoWord: "Foto",
         langBtnText: "EN"
       },
       en: {
         regionLabel: "Region:",
         zoneLabel: "Zone:",
+        globalTimerLabel: "Global Timer (min):",
+        zoneTimerLabel: "Zone Timer (min):",
         foundBanner: "Boss Found In This Zone ✓",
         respawnBannerText: "🔔 Boss Respawned in this zone!",
-        respawnText: "Respawn in",
+        respawnPrefix: "Respawn",
         markFound: "Mark Boss as Found",
         markMissing: "Mark as Missing",
-        clearRespawn: "Acknowledge / Clear Alert",
-        placeholderUrl: "Paste image link...",
+        clearRespawn: "Clear Alert",
+        placeholderUrl: "Paste image URL...",
         addUrlBtn: "Add URL",
-        orText: "or",
         uploadFileBtn: "Upload File",
         resetBtn: "Reset",
         deleteBtn: "Delete Photo",
         clearMarkersBtn: "Clear Markers",
+        linksOn: "Pin Lines: ON",
+        linksOff: "Pin Lines: OFF",
+        markerHint: "Click on the map to place a pin • Click a pin to remove it",
         noPhotos: "No photos available for this zone.<br>Add an image URL or upload a file.",
         errorPhoto: "⚠️ Image not found in \"img/\" folder.",
         zoneWord: "Zone",
         ofWord: "of",
+        photoWord: "Photo",
         langBtnText: "IT"
       }
     };
 
     const zonesList = [
-      // REGIONE: TALANDRE (1 - 19)
+      // TALANDRE (1 - 19, 25 - 26)
       { num: 1, name: '1. Akidu Valley', region: 'TALANDRE' },
       { num: 2, name: '2. Manawastes', region: 'TALANDRE' },
       { num: 3, name: '3. Daybreak Shore', region: 'TALANDRE' },
@@ -205,8 +751,10 @@
       { num: 17, name: '17. Bercant Manor', region: 'TALANDRE' },
       { num: 18, name: "18. Quietis's Demesne", region: 'TALANDRE' },
       { num: 19, name: '19. Grayclaw Forest', region: 'TALANDRE' },
+      { num: 25, name: '25. Forest of the great trea', region: 'TALANDRE' },
+      { num: 26, name: '26. Purelight hill', region: 'TALANDRE' },
 
-      // REGIONE: NIX (20 - 24)
+      // NIX (20 - 24)
       { num: 20, name: '20. Sailor Sorrel', region: 'NIX' },
       { num: 21, name: '21. Frosteye Watcher', region: 'NIX' },
       { num: 22, name: '22. Knight Capitan Ranvier', region: 'NIX' },
@@ -231,44 +779,256 @@
     let currentZoneId = zones[0].id;
     let currentImgIndex = 0;
     let currentLang = localStorage.getItem(STORAGE_PREFIX + 'lang') || 'it';
-    const ONE_HOUR_MS = 60 * 60 * 1000;
+    let globalTimerMinutes = parseInt(localStorage.getItem(STORAGE_PREFIX + 'timer_minutes'), 10) || DEFAULT_TIMER_MINUTES;
+    let autoLinksEnabled = localStorage.getItem(STORAGE_PREFIX + 'auto_links') === 'true';
+
+    function getEffectiveTimerMinutes(zoneData) {
+      if (zoneData && typeof zoneData.customMinutes === 'number' && zoneData.customMinutes > 0) {
+        return zoneData.customMinutes;
+      }
+      return Math.max(1, globalTimerMinutes);
+    }
+
+    function getEffectiveTimerMs(zoneData) {
+      return getEffectiveTimerMinutes(zoneData) * 60 * 1000;
+    }
+
+
+    const UI_DIMENSION_KEY = STORAGE_PREFIX + 'ui_dimensions';
+    const DEFAULT_UI_DIMENSIONS = {
+      width: 1680,
+      topbar: 13,
+      zones: 9,
+      status: 8,
+      map: 720,
+      dock: 13,
+      gap: 12
+    };
+    const UI_DIMENSION_CONTROLS = {
+      width: { input: 'uiWidthRange', output: 'uiWidthValue', css: '--app-width', unit: 'px' },
+      topbar: { input: 'topbarRange', output: 'topbarValue', css: '--topbar-pad', unit: 'px' },
+      zones: { input: 'zonesRange', output: 'zonesValue', css: '--zones-pad', unit: 'px' },
+      status: { input: 'statusRange', output: 'statusValue', css: '--status-pad', unit: 'px' },
+      map: { input: 'mapRange', output: 'mapValue', css: '--map-height', unit: 'px' },
+      dock: { input: 'dockRange', output: 'dockValue', css: '--dock-pad', unit: 'px' },
+      gap: { input: 'gapRange', output: 'gapValue', css: '--panel-gap', unit: 'px' }
+    };
+
+    function loadUiDimensions() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(UI_DIMENSION_KEY) || '{}') || {}; } catch (_) { saved = {}; }
+      const values = { ...DEFAULT_UI_DIMENSIONS, ...saved };
+      Object.entries(UI_DIMENSION_CONTROLS).forEach(([key, config]) => {
+        const input = document.getElementById(config.input);
+        const output = document.getElementById(config.output);
+        if (!input || !output) return;
+        const min = Number(input.min);
+        const max = Number(input.max);
+        const value = Math.max(min, Math.min(max, Number(values[key]) || DEFAULT_UI_DIMENSIONS[key]));
+        input.value = value;
+        output.textContent = `${value} ${config.unit}`;
+        document.documentElement.style.setProperty(config.css, `${value}${config.unit}`);
+      });
+    }
+
+    function saveUiDimensions() {
+      const values = {};
+      Object.entries(UI_DIMENSION_CONTROLS).forEach(([key, config]) => {
+        const input = document.getElementById(config.input);
+        if (input) values[key] = Number(input.value);
+      });
+      localStorage.setItem(UI_DIMENSION_KEY, JSON.stringify(values));
+    }
+
+    function updateUiDimension(key) {
+      const config = UI_DIMENSION_CONTROLS[key];
+      if (!config) return;
+      const input = document.getElementById(config.input);
+      const output = document.getElementById(config.output);
+      const value = Number(input.value);
+      document.documentElement.style.setProperty(config.css, `${value}${config.unit}`);
+      output.textContent = `${value} ${config.unit}`;
+      saveUiDimensions();
+    }
+
+    function toggleSizePanel() {
+      const panel = document.getElementById('sizePanel');
+      const button = document.getElementById('sizePanelToggle');
+      const opening = panel.hidden;
+      panel.hidden = !opening;
+      button.setAttribute('aria-expanded', String(opening));
+      updateCustomizationLanguage();
+    }
+
+    function resetUiDimensions() {
+      Object.entries(DEFAULT_UI_DIMENSIONS).forEach(([key, value]) => {
+        const config = UI_DIMENSION_CONTROLS[key];
+        const input = document.getElementById(config.input);
+        if (input) input.value = value;
+        updateUiDimension(key);
+      });
+    }
+
+    function setVisualTheme(theme) {
+      const chosen = (theme === 'blue' || theme === 'arctic') ? 'blue' : 'gold';
+      document.body.dataset.theme = chosen;
+      localStorage.setItem(STORAGE_PREFIX + 'visual_theme', chosen);
+      const picker = document.getElementById('themePicker');
+      if (picker) picker.value = chosen;
+    }
 
     function init() {
+      setVisualTheme(localStorage.getItem(STORAGE_PREFIX + 'visual_theme') || 'gold');
+      loadUiDimensions();
+      Object.entries(UI_DIMENSION_CONTROLS).forEach(([key, config]) => {
+        const input = document.getElementById(config.input);
+        if (input) input.addEventListener('input', () => updateUiDimension(key));
+      });
+      document.getElementById('globalTimerInput').value = globalTimerMinutes;
       updateLanguageUI();
-      populateRegionSelect();
+      syncRegionUI();
+      syncZoneTimerInput();
+      syncAutoLinksButton();
       populateZoneSelect();
+      renderZonesRibbon();
       renderViewer();
 
       setInterval(checkAndTickTimers, 1000);
 
       document.addEventListener('keydown', (e) => {
-        if (e.target.tagName === 'INPUT') return;
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
         if (e.key === 'ArrowLeft') prevZone();
         if (e.key === 'ArrowRight') nextZone();
       });
+    }
+
+    function syncZoneTimerInput() {
+      const data = getZoneData(currentZoneId);
+      const input = document.getElementById('zoneTimerInput');
+      if (typeof data.customMinutes === 'number' && data.customMinutes > 0) {
+        input.value = data.customMinutes;
+      } else {
+        input.value = '';
+      }
+      input.placeholder = String(globalTimerMinutes);
+    }
+
+    function updateGlobalTimerMinutes(val) {
+      const parsed = parseInt(val, 10);
+      globalTimerMinutes = (!Number.isNaN(parsed) && parsed > 0) ? parsed : DEFAULT_TIMER_MINUTES;
+      localStorage.setItem(STORAGE_PREFIX + 'timer_minutes', String(globalTimerMinutes));
+      document.getElementById('globalTimerInput').value = globalTimerMinutes;
+      syncZoneTimerInput();
+
+      // Aggiorna eventuali timer attivi su zone che usano il timer globale
+      zones.forEach(z => {
+        const zData = getZoneData(z.id);
+        if (zData.found && !(typeof zData.customMinutes === 'number' && zData.customMinutes > 0)) {
+          zData.expiresAt = Date.now() + getEffectiveTimerMs(zData);
+          saveZoneData(z.id, zData);
+        }
+      });
+
+      populateZoneSelect();
+      renderZonesRibbon();
+      renderViewer();
+    }
+
+    function updateZoneTimerMinutes(val) {
+      const data = getZoneData(currentZoneId);
+      const trimmed = String(val).trim();
+
+      if (trimmed === '' || trimmed === '0') {
+        data.customMinutes = null;
+      } else {
+        const parsed = parseInt(trimmed, 10);
+        data.customMinutes = (!Number.isNaN(parsed) && parsed > 0) ? parsed : null;
+      }
+
+      if (data.found) {
+        data.expiresAt = Date.now() + getEffectiveTimerMs(data);
+      }
+
+      saveZoneData(currentZoneId, data);
+      syncZoneTimerInput();
+      populateZoneSelect();
+      renderZonesRibbon();
+      renderViewer();
+    }
+
+    function toggleAutoLinks() {
+      autoLinksEnabled = !autoLinksEnabled;
+      localStorage.setItem(STORAGE_PREFIX + 'auto_links', String(autoLinksEnabled));
+      syncAutoLinksButton();
+      renderMarkers();
+    }
+
+    function syncAutoLinksButton() {
+      const t = i18n[currentLang];
+      const btn = document.getElementById('btnToggleLinks');
+      btn.textContent = autoLinksEnabled ? t.linksOn : t.linksOff;
+      btn.classList.toggle('active', autoLinksEnabled);
     }
 
     function toggleLanguage() {
       currentLang = currentLang === 'it' ? 'en' : 'it';
       localStorage.setItem(STORAGE_PREFIX + 'lang', currentLang);
       updateLanguageUI();
+      syncAutoLinksButton();
       renderViewer();
+    }
+
+    function updateCustomizationLanguage() {
+      const it = currentLang === 'it';
+      const t = it ? {
+        theme: 'Tema', gold: 'Nero / Oro', blue: 'Nero / Blu notte', open: 'Dimensioni', close: 'Chiudi dimensioni',
+        title: 'Dimensioni interfaccia', note: 'Regola le singole aree. Le impostazioni vengono salvate automaticamente.',
+        width: 'Larghezza interfaccia', topbar: 'Barra superiore', zones: 'Navigazione zone', status: 'Pannello stato',
+        map: 'Area mappa', dock: 'Barra strumenti', gap: 'Spazio tra pannelli', reset: 'Ripristina dimensioni'
+      } : {
+        theme: 'Theme', gold: 'Black / Gold', blue: 'Black / Midnight blue', open: 'Panel sizes', close: 'Close panel sizes',
+        title: 'Interface dimensions', note: 'Adjust each area. Your settings are saved automatically.',
+        width: 'Interface width', topbar: 'Top bar', zones: 'Zone navigation', status: 'Status panel',
+        map: 'Map area', dock: 'Toolbar', gap: 'Panel spacing', reset: 'Reset dimensions'
+      };
+      const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+      setText('themeLabel', t.theme);
+      setText('uiDimensionsTitle', t.title);
+      setText('uiDimensionsNote', t.note);
+      setText('uiWidthLabel', t.width);
+      setText('topbarLabel', t.topbar);
+      setText('zonesLabel', t.zones);
+      setText('statusLabel', t.status);
+      setText('mapLabel', t.map);
+      setText('dockLabel', t.dock);
+      setText('gapLabel', t.gap);
+      setText('uiResetDimensions', t.reset);
+      const themePicker = document.getElementById('themePicker');
+      if (themePicker && themePicker.options.length >= 2) {
+        themePicker.options[0].textContent = t.gold;
+        themePicker.options[1].textContent = t.blue;
+      }
+      const sizePanel = document.getElementById('sizePanel');
+      setText('sizePanelToggle', sizePanel && !sizePanel.hidden ? t.close : t.open);
     }
 
     function updateLanguageUI() {
       const t = i18n[currentLang];
       document.getElementById('uiRegionLabel').textContent = t.regionLabel;
       document.getElementById('uiZoneLabel').textContent = t.zoneLabel;
+      document.getElementById('uiGlobalTimerLabel').textContent = t.globalTimerLabel;
+      document.getElementById('uiZoneTimerLabel').textContent = t.zoneTimerLabel;
       document.getElementById('uiFoundText').textContent = t.foundBanner;
       document.getElementById('uiRespawnBanner').textContent = t.respawnBannerText;
       document.getElementById('urlInput').placeholder = t.placeholderUrl;
       document.getElementById('uiAddUrlBtn').textContent = t.addUrlBtn;
-      document.getElementById('uiOrText').textContent = t.orText;
       document.getElementById('uiUploadFileBtn').textContent = t.uploadFileBtn;
       document.getElementById('uiResetBtn').textContent = t.resetBtn;
       document.getElementById('uiDeleteBtn').textContent = t.deleteBtn;
       document.getElementById('uiClearMarkersBtn').textContent = t.clearMarkersBtn;
+      document.getElementById('uiMarkerHint').textContent = t.markerHint;
       document.getElementById('langBtn').textContent = t.langBtnText;
+      updateCustomizationLanguage();
     }
 
     function getZoneData(zoneId) {
@@ -276,12 +1036,13 @@
       if (saved) return JSON.parse(saved);
 
       const zoneObj = zones.find(z => z.id === zoneId);
-      return { 
-        images: [...zoneObj.defaultImages], 
-        markers: {}, 
-        found: false, 
-        expiresAt: null, 
-        respawned: false 
+      return {
+        images: [...zoneObj.defaultImages],
+        markers: {},
+        customMinutes: null,
+        found: false,
+        expiresAt: null,
+        respawned: false
       };
     }
 
@@ -289,50 +1050,87 @@
       localStorage.setItem(STORAGE_PREFIX + zoneId, JSON.stringify(data));
     }
 
-    function populateRegionSelect() {
-      const regSelect = document.getElementById('regionSelect');
-      regSelect.value = currentRegion;
+    function syncRegionUI() {
+      document.getElementById('regionSelect').value = currentRegion;
+      document.getElementById('tabTALANDRE').classList.toggle('active', currentRegion === 'TALANDRE');
+      document.getElementById('tabNIX').classList.toggle('active', currentRegion === 'NIX');
     }
 
     function populateZoneSelect() {
       const select = document.getElementById('zoneSelect');
       const now = Date.now();
-
       const filteredZones = zones.filter(z => z.region === currentRegion);
 
       select.innerHTML = filteredZones.map(z => {
         const data = getZoneData(z.id);
-        let statusBadge = "";
+        let badge = '';
 
         if (data.respawned) {
-          statusBadge = " 🔔 [RICOMPARSO!]";
+          badge = ' 🔔';
         } else if (data.found && data.expiresAt) {
           const diff = data.expiresAt - now;
-          if (diff > 0) {
-            const mins = Math.floor(diff / 60000);
-            statusBadge = ` ⏳ [${mins}m]`;
-          }
+          if (diff > 0) badge = ` ⏳ ${Math.ceil(diff / 60000)}m`;
         }
 
-        return `<option value="${z.id}">${z.name}${statusBadge}</option>`;
+        return `<option value="${z.id}">${z.name}${badge}</option>`;
       }).join('');
 
       select.value = currentZoneId;
     }
 
+    function renderZonesRibbon() {
+      const ribbon = document.getElementById('zonesRibbon');
+      const now = Date.now();
+      const filteredZones = zones.filter(z => z.region === currentRegion);
+
+      ribbon.innerHTML = filteredZones.map(z => {
+        const data = getZoneData(z.id);
+        const cls = ['zone-pill'];
+        let suffix = '';
+
+        if (z.id === currentZoneId) cls.push('active');
+        if (data.respawned) {
+          cls.push('status-respawned');
+          suffix = ' 🔔';
+        } else if (data.found && data.expiresAt) {
+          const diff = data.expiresAt - now;
+          if (diff > 0) {
+            cls.push('status-found');
+            suffix = ` ⏳ ${Math.ceil(diff / 60000)}m`;
+          }
+        }
+
+        return `<button type="button" class="${cls.join(' ')}" onclick="changeZone('${z.id}')">${z.name}${suffix}</button>`;
+      }).join('');
+    }
+
     function changeRegion(reg) {
       currentRegion = reg;
-      const firstZoneInReg = zones.find(z => z.region === currentRegion);
-      if (firstZoneInReg) {
-        currentZoneId = firstZoneInReg.id;
+      syncRegionUI();
+
+      const currentZoneObj = zones.find(z => z.id === currentZoneId);
+      if (!currentZoneObj || currentZoneObj.region !== currentRegion) {
+        const firstZoneInReg = zones.find(z => z.region === currentRegion);
+        if (firstZoneInReg) currentZoneId = firstZoneInReg.id;
       }
+
+      syncZoneTimerInput();
       populateZoneSelect();
+      renderZonesRibbon();
       currentImgIndex = 0;
       renderViewer();
     }
 
     function changeZone(zoneId) {
       currentZoneId = zoneId;
+      const zoneObj = zones.find(z => z.id === zoneId);
+      if (zoneObj && zoneObj.region !== currentRegion) {
+        currentRegion = zoneObj.region;
+        syncRegionUI();
+      }
+      syncZoneTimerInput();
+      populateZoneSelect();
+      renderZonesRibbon();
       currentImgIndex = 0;
       renderViewer();
     }
@@ -340,16 +1138,17 @@
     function renderViewer() {
       const t = i18n[currentLang];
       const data = getZoneData(currentZoneId);
-      const card = document.getElementById('viewerCard');
-      const imgArea = document.getElementById('imgDisplayArea');
+      const card = document.getElementById('stageCard');
+      const mapArea = document.getElementById('mapCanvasArea');
       const toggleBtn = document.getElementById('btnToggleBoss');
       const currentZoneIndex = zones.findIndex(z => z.id === currentZoneId);
       const currentZoneObj = zones[currentZoneIndex];
 
       if (currentZoneObj && currentZoneObj.region !== currentRegion) {
         currentRegion = currentZoneObj.region;
-        document.getElementById('regionSelect').value = currentRegion;
+        syncRegionUI();
         populateZoneSelect();
+        renderZonesRibbon();
       }
 
       card.classList.remove('boss-found', 'boss-respawned');
@@ -368,29 +1167,63 @@
         toggleBtn.textContent = t.markFound;
       }
 
-      // Aggiorna la barra informativa fuori dall'immagine
-      const counterBar = document.getElementById('photoCounterBar');
+      const activeMins = getEffectiveTimerMinutes(data);
+      const timerTag = (typeof data.customMinutes === 'number' && data.customMinutes > 0)
+        ? `${activeMins}m (${currentLang === 'it' ? 'zona' : 'zone'})`
+        : `${activeMins}m (${currentLang === 'it' ? 'globale' : 'global'})`;
+
+      const statusBar = document.getElementById('statusBarText');
       if (data.images && data.images.length > 0) {
         if (currentImgIndex >= data.images.length) currentImgIndex = data.images.length - 1;
         if (currentImgIndex < 0) currentImgIndex = 0;
 
-        imgArea.innerHTML = `
-          <div class="img-wrapper" id="imgWrapper" onclick="handleImageClick(event)">
-            <img src="${data.images[currentImgIndex]}" 
-                 alt="Mappa Area" 
+        mapArea.innerHTML = `
+          <div class="map-wrapper" id="mapWrapper" onclick="handleImageClick(event)">
+            <img src="${data.images[currentImgIndex]}"
+                 alt="Map"
                  onerror="tryNextFallbackExtension(this)">
+            <svg class="links-svg" id="linksSvg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
             <div id="markersContainer"></div>
           </div>
         `;
-        counterBar.textContent = `[${currentZoneObj.region}] ${t.zoneWord} ${currentZoneIndex + 1} ${t.ofWord} ${zones.length} — ${currentZoneObj.name} | Foto ${currentImgIndex + 1}/${data.images.length} (Usa frecce ◄ ►)`;
-
+        statusBar.innerHTML = `<strong>${currentZoneObj.region}</strong> • ${t.zoneWord} ${currentZoneIndex + 1} ${t.ofWord} ${zones.length} — <strong>${currentZoneObj.name}</strong> • ${t.photoWord} ${currentImgIndex + 1}/${data.images.length} • <strong>${timerTag}</strong>`;
         renderMarkers();
       } else {
-        imgArea.innerHTML = `
-          <div class="placeholder-text">${t.noPhotos}</div>
-        `;
-        counterBar.textContent = `[${currentZoneObj.region}] ${t.zoneWord} ${currentZoneIndex + 1} ${t.ofWord} ${zones.length} — ${currentZoneObj.name}`;
+        mapArea.innerHTML = `<div class="placeholder-box">${t.noPhotos}</div>`;
+        statusBar.innerHTML = `<strong>${currentZoneObj.region}</strong> • ${t.zoneWord} ${currentZoneIndex + 1} ${t.ofWord} ${zones.length} — <strong>${currentZoneObj.name}</strong> • <strong>${timerTag}</strong>`;
       }
+    }
+
+    function computeMutualNearestLinks(points) {
+      // Ogni punto sceglie al massimo i 2 vicini più prossimi entro MAX_LINK_DISTANCE_PERCENT.
+      // Viene creato un arco solo se la scelta è reciproca (evita che un punto centrale crei troppi legami).
+      const n = points.length;
+      if (n < 2) return [];
+
+      const neighborSets = points.map((p, i) => {
+        const candidates = [];
+        for (let j = 0; j < n; j++) {
+          if (i === j) continue;
+          const dx = p.x - points[j].x;
+          const dy = p.y - points[j].y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= MAX_LINK_DISTANCE_PERCENT) {
+            candidates.push({ idx: j, dist });
+          }
+        }
+        candidates.sort((a, b) => a.dist - b.dist);
+        return new Set(candidates.slice(0, MAX_NEIGHBORS_PER_PIN).map(c => c.idx));
+      });
+
+      const edges = [];
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          if (neighborSets[i].has(j) && neighborSets[j].has(i)) {
+            edges.push([i, j]);
+          }
+        }
+      }
+      return edges;
     }
 
     function renderMarkers() {
@@ -398,19 +1231,32 @@
       if (!data.markers) data.markers = {};
       const photoMarkers = data.markers[currentImgIndex] || [];
       const container = document.getElementById('markersContainer');
+      const svg = document.getElementById('linksSvg');
       if (!container) return;
+
+      if (svg) {
+        svg.innerHTML = '';
+        if (autoLinksEnabled && photoMarkers.length >= 2) {
+          const edges = computeMutualNearestLinks(photoMarkers);
+          svg.innerHTML = edges.map(([a, b]) => {
+            const p1 = photoMarkers[a];
+            const p2 = photoMarkers[b];
+            return `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="rgba(251, 191, 36, 0.72)" stroke-width="0.45" stroke-linecap="round" />`;
+          }).join('');
+        }
+      }
 
       container.innerHTML = '';
 
       photoMarkers.forEach((m, idx) => {
-        const markerElem = document.createElement('div');
-        markerElem.className = 'map-marker';
-        markerElem.style.left = `${m.x}%`;
-        markerElem.style.top = `${m.y}%`;
-        markerElem.textContent = idx + 1;
-        markerElem.title = `Marker #${idx + 1}`;
-        
-        markerElem.onclick = function(e) {
+        const pin = document.createElement('div');
+        pin.className = 'gps-pin';
+        pin.style.left = `${m.x}%`;
+        pin.style.top = `${m.y}%`;
+        pin.textContent = idx + 1;
+        pin.title = `#${idx + 1}`;
+
+        pin.onclick = function(e) {
           e.stopPropagation();
           photoMarkers.splice(idx, 1);
           data.markers[currentImgIndex] = photoMarkers;
@@ -418,12 +1264,13 @@
           renderMarkers();
         };
 
-        container.appendChild(markerElem);
+        container.appendChild(pin);
       });
     }
 
     function handleImageClick(e) {
-      const wrapper = document.getElementById('imgWrapper');
+      const wrapper = document.getElementById('mapWrapper');
+      if (!wrapper) return;
       const img = wrapper.querySelector('img');
       if (!img) return;
 
@@ -461,11 +1308,14 @@
       if (diff <= 0) return;
 
       const totalSec = Math.floor(diff / 1000);
-      const mins = Math.floor(totalSec / 60);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
       const secs = totalSec % 60;
-      const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-      
-      document.getElementById('timerDisplay').textContent = `${t.respawnText}: ${formatted}`;
+      const formatted = hrs > 0
+        ? `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+        : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      document.getElementById('timerDisplay').textContent = `${t.respawnPrefix} ${formatted}`;
     }
 
     function checkAndTickTimers() {
@@ -485,6 +1335,7 @@
 
       if (stateChanged) {
         populateZoneSelect();
+        renderZonesRibbon();
         renderViewer();
       } else {
         const activeData = getZoneData(currentZoneId);
@@ -499,8 +1350,10 @@
       const newIndex = (currentIndex - 1 + zones.length) % zones.length;
       currentZoneId = zones[newIndex].id;
       currentRegion = zones[newIndex].region;
-      document.getElementById('regionSelect').value = currentRegion;
+      syncRegionUI();
+      syncZoneTimerInput();
       populateZoneSelect();
+      renderZonesRibbon();
       currentImgIndex = 0;
       renderViewer();
     }
@@ -510,8 +1363,10 @@
       const newIndex = (currentIndex + 1) % zones.length;
       currentZoneId = zones[newIndex].id;
       currentRegion = zones[newIndex].region;
-      document.getElementById('regionSelect').value = currentRegion;
+      syncRegionUI();
+      syncZoneTimerInput();
       populateZoneSelect();
+      renderZonesRibbon();
       currentImgIndex = 0;
       renderViewer();
     }
@@ -524,11 +1379,11 @@
         renderViewer();
       } else {
         imgElem.style.display = 'none';
-        const imgArea = document.getElementById('imgDisplayArea');
+        const mapArea = document.getElementById('mapCanvasArea');
         const errDiv = document.createElement('div');
-        errDiv.className = 'placeholder-text error-msg';
+        errDiv.className = 'placeholder-box error-box';
         errDiv.innerHTML = i18n[currentLang].errorPhoto;
-        imgArea.prepend(errDiv);
+        mapArea.prepend(errDiv);
       }
     }
 
@@ -537,9 +1392,17 @@
         localStorage.removeItem(STORAGE_PREFIX + z.id);
       });
       localStorage.removeItem(STORAGE_PREFIX + 'lang');
+      localStorage.removeItem(STORAGE_PREFIX + 'timer_minutes');
+      localStorage.removeItem(STORAGE_PREFIX + 'auto_links');
+      globalTimerMinutes = DEFAULT_TIMER_MINUTES;
+      autoLinksEnabled = true;
+      document.getElementById('globalTimerInput').value = globalTimerMinutes;
+      syncZoneTimerInput();
+      syncAutoLinksButton();
 
       currentImgIndex = 0;
       populateZoneSelect();
+      renderZonesRibbon();
       renderViewer();
       alert(currentLang === 'it' ? 'Dati e marker ripristinati!' : 'Data and markers reset!');
     }
@@ -552,7 +1415,7 @@
       const data = getZoneData(currentZoneId);
       data.images.push(val);
       saveZoneData(currentZoneId, data);
-      
+
       currentImgIndex = data.images.length - 1;
       urlInput.value = '';
       renderViewer();
@@ -597,7 +1460,7 @@
         data.found = !data.found;
 
         if (data.found) {
-          data.expiresAt = Date.now() + ONE_HOUR_MS;
+          data.expiresAt = Date.now() + getEffectiveTimerMs(data);
           data.respawned = false;
         } else {
           data.expiresAt = null;
@@ -606,6 +1469,7 @@
 
       saveZoneData(currentZoneId, data);
       populateZoneSelect();
+      renderZonesRibbon();
       renderViewer();
     }
 
